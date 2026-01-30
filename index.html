@@ -1,53 +1,84 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AI Gaze Mobile | متحدث العين للجوال</title>
+    <title>AI Gaze Mobile | متحدث العين الذكي</title>
+    
     <script src="https://webgazer.cs.brown.edu/webgazer.js"></script>
+
     <style>
         :root { --accent: #0ea5e9; --bg: #0f172a; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; margin: 0; overflow: hidden; touch-action: none; }
         
-        /* شاشة المعايرة الأولية */
+        /* شاشة المعايرة */
         #calibration-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(15, 23, 42, 0.9); z-index: 200; display: flex;
-            flex-direction: column; justify-content: center; align-items: center; text-align: center;
+            background: rgba(15, 23, 42, 0.95); z-index: 200; display: flex;
+            flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px;
         }
 
+        /* نقاط المعايرة - جعلناها أكبر وأوضح للجوال */
         .calib-point {
-            width: 30px; height: 30px; background: #ff4757; border-radius: 50%;
-            position: absolute; border: 4px solid white; display: none;
+            width: 50px; height: 50px; background: #ff4757; border-radius: 50%;
+            position: absolute; border: 5px solid white; display: none;
+            box-shadow: 0 0 20px #ff4757; z-index: 300;
         }
 
         #app-screen { display: none; height: 100vh; padding: 10px; box-sizing: border-box; }
-        .grid-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 85vh; }
-        .command-box { background: #1e293b; border-radius: 15px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 1.5rem; border: 3px solid transparent; }
-        .gaze-hover { border-color: var(--accent); background: #334155; transform: scale(0.98); }
+        .grid-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; height: 80vh; margin-top: 10px; }
+        
+        .command-box { 
+            background: #1e293b; border-radius: 20px; display: flex; 
+            flex-direction: column; justify-content: center; align-items: center; 
+            font-size: 1.8rem; border: 4px solid transparent; transition: 0.2s;
+        }
+        
+        /* تأثير عند نظر العين للمربع */
+        .gaze-hover { border-color: var(--accent); background: #334155; transform: scale(1.02); }
+        
+        .icon { font-size: 3.5rem; margin-bottom: 10px; }
+        #status-bar { font-size: 0.9rem; color: #fbbf24; background: #1e293b; padding: 8px; border-radius: 10px; text-align: center; }
+        
+        .btn-start { padding: 18px 40px; background: var(--accent); border: none; color: white; border-radius: 15px; font-size: 1.2rem; font-weight: bold; cursor: pointer; }
     </style>
 </head>
 <body>
 
     <div id="calibration-overlay">
-        <h2 id="calib-status">مرحباً بك</h2>
-        <p id="calib-msg">اضغط على الزر لتفعيل الكاميرا، ثم اضغط على النقاط الحمراء التي ستظهر وأنت تنظر إليها</p>
-        <button onclick="startMobileSystem()" style="padding: 15px 30px; background: var(--accent); border: none; color: white; border-radius: 10px; font-weight: bold;">بدء المعايرة</button>
+        <div id="setup-ui">
+            <h1 style="font-size: 3rem; margin-bottom: 10px;">👁️</h1>
+            <h2>مرحباً بك في نظام التواصل</h2>
+            <p style="margin-bottom: 25px; line-height: 1.6;">
+                1. وافق على صلاحية الكاميرا.<br>
+                2. ثبت الجوال أمام وجهك بمسافة ذراع.<br>
+                3. انظر للنقاط الحمراء واضغط عليها.
+            </p>
+            <button class="btn-start" onclick="startMobileSystem()">ابدأ المعايرة الآن</button>
+        </div>
         
         <div id="pt1" class="calib-point" style="top: 10%; left: 10%;" onclick="calibrate(this)"></div>
         <div id="pt2" class="calib-point" style="top: 10%; right: 10%;" onclick="calibrate(this)"></div>
-        <div id="pt3" class="calib-point" style="bottom: 10%; left: 10%;" onclick="calibrate(this)"></div>
-        <div id="pt4" class="calib-point" style="bottom: 10%; right: 10%;" onclick="calibrate(this)"></div>
+        <div id="pt3" class="calib-point" style="bottom: 15%; left: 10%;" onclick="calibrate(this)"></div>
+        <div id="pt4" class="calib-point" style="bottom: 15%; right: 10%;" onclick="calibrate(this)"></div>
         <div id="pt5" class="calib-point" style="top: 50%; left: 50%; transform: translate(-50%, -50%);" onclick="calibrate(this)"></div>
     </div>
 
     <div id="app-screen">
+        <div id="status-bar">الحالة: جاري تتبع العين.. انظر للمربع لتفعيله</div>
         <div class="grid-container">
-            <div class="command-box" id="box1" data-voice="أريد الماء">💧<span>ماء</span></div>
-            <div class="command-box" id="box2" data-voice="أحتاج مساعدة">🆘<span>مساعدة</span></div>
-            <div class="command-box" id="box3" data-voice="أريد النوم">🛌<span>نوم</span></div>
-            <div class="command-box" id="box4" data-voice="أنا جائع">🍎<span>طعام</span></div>
+            <div class="command-box" id="box1" data-voice="أريد شرب الماء">
+                <span class="icon">💧</span><span>ماء</span>
+            </div>
+            <div class="command-box" id="box2" data-voice="أحتاج إلى المساعدة">
+                <span class="icon">🆘</span><span>مساعدة</span>
+            </div>
+            <div class="command-box" id="box3" data-voice="أريد أن أنام">
+                <span class="icon">🛌</span><span>نوم</span>
+            </div>
+            <div class="command-box" id="box4" data-voice="أنا جائع جداً">
+                <span class="icon">🍎</span><span>طعام</span>
+            </div>
         </div>
     </div>
 
@@ -57,29 +88,46 @@
         let timer = null;
 
         async function startMobileSystem() {
+            // إخفاء واجهة الترحيب لإظهار النقاط
+            document.getElementById('setup-ui').style.display = 'none';
+            
             try {
+                // تشغيل المكتبة مباشرة
                 await webgazer.setGazeListener((data, timestamp) => {
                     if (data == null) return;
+
+                    // تحديد العنصر الذي ينظر إليه المستخدم
                     const target = document.elementFromPoint(data.x, data.y);
                     const box = target ? target.closest('.command-box') : null;
                     
-                    if (box && lastBox !== box) {
+                    if (box) {
+                        if (lastBox !== box) {
+                            resetSelection();
+                            box.classList.add('gaze-hover');
+                            lastBox = box;
+                            // نطق الكلمة بعد التحديق لمدة ثانية ونصف
+                            timer = setTimeout(() => { speak(box.getAttribute('data-voice')); }, 1500);
+                        }
+                    } else {
                         resetSelection();
-                        box.classList.add('gaze-hover');
-                        lastBox = box;
-                        timer = setTimeout(() => { speak(box.getAttribute('data-voice')); }, 2000);
-                    } else if (!box) { resetSelection(); }
+                    }
                 }).begin();
 
+                // إعدادات الفيديو
                 webgazer.showVideoPreview(true).showPredictionPoints(true);
+                
+                // بدء عرض النقاط
                 showNextPoint();
-            } catch (err) { alert("تأكد من فتح الرابط عبر HTTPS"); }
+
+            } catch (err) {
+                console.error(err);
+                alert("يرجى التأكد من السماح للكاميرا وتحديث الصفحة.");
+            }
         }
 
         function showNextPoint() {
             const points = document.querySelectorAll('.calib-point');
             if (calibCount < points.length) {
-                document.getElementById('calib-msg').innerText = "انظر للنقطة الحمراء واضغط عليها";
                 points[calibCount].style.display = 'block';
             } else {
                 finishCalibration();
@@ -95,6 +143,8 @@
         function finishCalibration() {
             document.getElementById('calibration-overlay').style.display = 'none';
             document.getElementById('app-screen').style.display = 'block';
+            // إخفاء معاينة الفيديو لتوفير مساحة على الجوال
+            webgazer.showVideoPreview(false); 
         }
 
         function resetSelection() {
